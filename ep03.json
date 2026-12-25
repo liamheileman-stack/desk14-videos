@@ -1,0 +1,22 @@
+{"ep":3,"next":"EP 4: FINDING DANA","lines":[
+["m","You have until Friday.","hook",0.15,"boom"],
+["n","The last two people who heard that are gone.","eyes",0.25,"heart"],
+["n","All I did was ask one question. In writing.","chat",0.1],
+["n","Which payment is this for?","chat",0.3,"type"],
+["n","He didn't type back. He called.","call",0.2,"ring"],
+["n","People call when they don't want a record.","call",0.25,"ring"],
+["n","So I let it ring, and opened the form's history.","hist",0.15,"ring"],
+["n","Before me, Eli. Before him, Dana Reyes.","hist",0.25],
+["n","Both signed on a Friday. Both gone that night.","faces",0.35,"boom"],
+["n","Then the ringing stopped.","nface",0.5,"heart"],
+["n","Because he was standing right behind me.","behind",0.3,"steps"],
+["m","You didn't pick up.","behind",1.9,"boom"]],
+"shots":{
+"hook":{"s":"two","ex":"fear","mex":"menace","dz":0.06,"red":1},
+"eyes":{"s":"eyes","c":"nora","ex":"fear","dz":0.04},
+"chat":{"s":"split","ex":"doubt","html":"<div class=bar><span>Marcus Crane</span><span>11:42 AM</span></div><div class=pad><div class='b in' style='margin-top:0'>Did you sign it?</div><div class='b in' style='margin-top:18px'>Still waiting, Nora.</div><div class='b me' data-at='3:.05' style='margin-top:18px'><span data-type='3:.05:Which payment is this for?'></span></div></div>"},
+"call":{"s":"call","c":"marcus"},
+"hist":{"s":"split","ex":"fear","html":"<div class=bar><span>Payment approval</span><span>History</span></div><div class=pad style='padding-top:10px'><div class=ver><b>Nora Vale</b><em>Not signed</em></div><div class=ver data-at='7:.4'><b>Eli Marsh</b><em class=r>Signed</em></div><div class=ver data-at='7:1.6'><b>Dana Reyes</b><em class=r>Signed</em></div></div>"},
+"faces":{"s":"faces","gone":"8:1.7"},
+"nface":{"s":"face","c":"nora","ex":"fear","gx":0,"dz":0.05},
+"behind":{"s":"behind","in":"10:.6","dz":0.06,"red":1}}}

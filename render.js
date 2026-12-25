@@ -1,0 +1,6 @@
+const {chromium}=require('playwright'),fs=require('fs'),{spawn}=require('child_process');
+(async()=>{const ep=process.argv[2],d=JSON.parse(fs.readFileSync(`build/${ep}.json`)),stills=process.argv[3];const FPS=30,N=Math.floor(d.T*FPS),W=stills?1:2;
+const b=await chromium.launch();const mk=async()=>{const p=await b.newPage({viewport:{width:1080,height:1920}});await p.goto('file://'+__dirname+'/show.html');await p.evaluate(d=>window.init(d),d);await p.evaluate(()=>document.fonts.ready);return p};
+if(stills){const p=await mk();for(const t of stills.split(',')){await p.evaluate(t=>render(t),+t);await p.screenshot({path:`build/s_${t}.png`})}await b.close();return}
+fs.rmSync('build/f_'+ep,{recursive:true,force:true});fs.mkdirSync('build/f_'+ep,{recursive:true});await Promise.all([...Array(W)].map(async(_,w)=>{const p=await mk();for(let i=w;i<N;i+=W){await p.evaluate(t=>render(t),i/FPS);await p.screenshot({path:`build/f_${ep}/${String(i).padStart(5,'0')}.jpg`,type:'jpeg',quality:95})}}));await b.close();
+spawn('ffmpeg',['-y','-loglevel','error','-framerate',''+FPS,'-i',`build/f_${ep}/%05d.jpg`,'-i',`build/${ep}.wav`,'-af','loudnorm=I=-14:TP=-1.5','-c:v','libx264','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart','-shortest',`${ep}.mp4`],{stdio:'inherit'})})()
