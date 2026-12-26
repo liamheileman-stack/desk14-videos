@@ -2,7 +2,7 @@ import json,sys,numpy as np,soundfile as sf
 from kokoro_onnx import Kokoro
 M=sys.argv[1]; ep=sys.argv[2]; SR=24000
 k=Kokoro(M+'/kokoro-v1.0.onnx',M+'/voices-v1.0.bin')
-V={'n':('af_heart',1.12),'q':('af_heart',1.0),'e':('am_michael',1.02),'m':('am_onyx',0.95),'p':('bm_george',1.2),'x':('am_puck',1.1)}
+V={'n':('af_heart',1.12),'q':('af_heart',1.0),'e':('am_michael',1.02),'m':('am_onyx',0.95),'p':('bm_george',1.2),'x':('am_puck',1.1),'s':('am_santa',1.2)}
 E=json.load(open(ep+'.json')); L=E['lines']; t=0.05; tl=[]; parts=[]
 for w,text,sc,gap,*fx in L:
     seg=[]
@@ -35,6 +35,17 @@ elif E.get('mood')=='mad':   # bouncy cartoon chase, stops when the phone starts
     for i in range(int(stop/.17)):
         f=[98,196,147,196,98,196,147,208][i%8]*(1 if i//16%2==0 else 1.122); x=np.arange(int(.16*SR))/SR
         put(i*.17,np.sign(np.sin(2*np.pi*f*x))*np.exp(-x*22)*.022+np.sin(2*np.pi*f*x)*np.exp(-x*14)*.05)
+elif E.get('mood')=='xmas':   # Jingle Bells (public domain), stops for the stocking reveal
+    stop=next(l['start'] for l in tl if l['scene']=='gift')-.2
+    beat=.2; p=0
+    tune=[(4,1),(4,1),(4,2),(4,1),(4,1),(4,2),(4,1),(7,1),(0,1.5),(2,.5),(4,4),(5,1),(5,1),(5,1.5),(5,.5),(5,1),(4,1),(4,1),(4,.5),(4,.5),(4,1),(2,1),(2,1),(4,1),(2,2),(7,2)]*6
+    for n,b in tune:
+        if p>stop: break
+        f=523.25*2**(n/12); x=np.arange(int(.5*SR))/SR
+        put(p,(np.sin(2*np.pi*f*x)+.4*np.sin(2*np.pi*f*2.76*x)*np.exp(-x*9))*np.exp(-x*7)*.03); p+=b*beat
+    for i in range(int(stop/beat)):
+        n=int(.05*SR); put(i*beat,rng.normal(size=n)*np.exp(-np.arange(n)/220)*(.016 if i%2 else .008))
+        x=np.arange(int(.15*SR))/SR; put(i*beat,np.sin(2*np.pi*[130.8,196][i%2]*x)*np.exp(-x*16)*.04)
 else: out[:N]+=dr*rise*.032*(.8+.2*np.sin(2*np.pi*.13*tt))*np.minimum(1,(T-tt)/.6)
 def ding(f=880):
     x=np.arange(int(.6*SR))/SR; return (np.sin(2*np.pi*f*x)+.5*np.sin(2*np.pi*f*1.5*x))*np.exp(-x*8)*.07
