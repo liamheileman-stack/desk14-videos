@@ -2,10 +2,10 @@ import json,sys,numpy as np,soundfile as sf
 from kokoro_onnx import Kokoro
 M=sys.argv[1]; ep=sys.argv[2]; SR=24000
 k=Kokoro(M+'/kokoro-v1.0.onnx',M+'/voices-v1.0.bin')
-V={'n':('af_heart',1.12),'q':('af_heart',1.0),'e':('am_michael',1.02),'m':('am_onyx',0.95)}
+V={'n':('af_heart',1.12),'q':('af_heart',1.0),'e':('am_michael',1.02),'m':('am_onyx',0.95),'p':('bm_george',1.05),'x':('am_puck',1.1)}
 E=json.load(open(ep+'.json')); L=E['lines']; t=0.05; tl=[]; parts=[]
 for w,text,sc,gap,*fx in L:
-    a,_=k.create(text,voice=V[w][0],speed=V[w][1],lang='en-us')
+    a,_=k.create(text,voice=V[w][0],speed=V[w][1],lang='en-gb' if V[w][0][0]=='b' else 'en-us')
     i=np.where(abs(a)>0.012)[0]; a=a[max(0,i[0]-500):i[-1]+1500]
     a=a/np.sqrt((a**2).mean())*0.11
     if w=='e':   # soft echo so the email voice sounds distant
@@ -19,7 +19,13 @@ def put(s,x):
 for s,x in parts: put(s,x)
 tt=np.arange(N)/SR; rng=np.random.default_rng(4)
 dr=sum(np.sin(2*np.pi*f*tt+p)*g for f,p,g in[(55,0,.5),(82.4,1,.3),(110.4,2,.22),(130.8,.5,.12)])
-rise=.5+.5*tt/T; out[:N]+=dr*rise*.032*(.8+.2*np.sin(2*np.pi*.13*tt))*np.minimum(1,(T-tt)/.6)
+rise=.5+.5*tt/T; 
+if E.get('mood')=='sad':   # slow mock-tragic piano, stops when the phone starts charging
+    stop=next(l['start'] for l in tl if l['scene']=='alive')-.6
+    for i,f in enumerate([220,262,330,262,175,220,262,220,196,247,294,247,165,208,247,208]*9):
+        if i*.42>stop: break
+        x=np.arange(int(1.5*SR))/SR; put(i*.42,(np.sin(2*np.pi*f*x)+.35*np.sin(4*np.pi*f*x))*np.exp(-x*2.6)*np.minimum(1,x*200)*.032)
+else: out[:N]+=dr*rise*.032*(.8+.2*np.sin(2*np.pi*.13*tt))*np.minimum(1,(T-tt)/.6)
 def ding(f=880):
     x=np.arange(int(.6*SR))/SR; return (np.sin(2*np.pi*f*x)+.5*np.sin(2*np.pi*f*1.5*x))*np.exp(-x*8)*.07
 def boom():
