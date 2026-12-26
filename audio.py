@@ -2,11 +2,16 @@ import json,sys,numpy as np,soundfile as sf
 from kokoro_onnx import Kokoro
 M=sys.argv[1]; ep=sys.argv[2]; SR=24000
 k=Kokoro(M+'/kokoro-v1.0.onnx',M+'/voices-v1.0.bin')
-V={'n':('af_heart',1.12),'q':('af_heart',1.0),'e':('am_michael',1.02),'m':('am_onyx',0.95),'p':('bm_george',1.05),'x':('am_puck',1.1)}
+V={'n':('af_heart',1.12),'q':('af_heart',1.0),'e':('am_michael',1.02),'m':('am_onyx',0.95),'p':('bm_george',1.2),'x':('am_puck',1.1)}
 E=json.load(open(ep+'.json')); L=E['lines']; t=0.05; tl=[]; parts=[]
 for w,text,sc,gap,*fx in L:
-    a,_=k.create(text,voice=V[w][0],speed=V[w][1],lang='en-gb' if V[w][0][0]=='b' else 'en-us')
-    i=np.where(abs(a)>0.012)[0]; a=a[max(0,i[0]-500):i[-1]+1500]
+    seg=[]
+    for i,piece in enumerate(text.split('#')):   # '#' in a script line is a censor bleep
+        if i: x=np.arange(int(.36*SR))/SR; seg.append(np.sin(2*np.pi*1000*x)*np.minimum(1,np.minimum(x,.36-x)*200)*.13)
+        if not any(c.isalnum() for c in piece): continue
+        b,_=k.create(piece.strip(),voice=V[w][0],speed=V[w][1],lang='en-gb' if V[w][0][0]=='b' else 'en-us')
+        on=np.where(abs(b)>0.012)[0]; seg.append(b[max(0,on[0]-500):on[-1]+1500])
+    a=np.concatenate(seg)
     a=a/np.sqrt((a**2).mean())*0.11
     if w=='e':   # soft echo so the email voice sounds distant
         b=np.zeros(len(a)+5000); b[:len(a)]+=a; b[2400:2400+len(a)]+=a*.22; b[4800:4800+len(a)]+=a*.09; mix=b
@@ -25,6 +30,11 @@ if E.get('mood')=='sad':   # slow mock-tragic piano, stops when the phone starts
     for i,f in enumerate([220,262,330,262,175,220,262,220,196,247,294,247,165,208,247,208]*9):
         if i*.42>stop: break
         x=np.arange(int(1.5*SR))/SR; put(i*.42,(np.sin(2*np.pi*f*x)+.35*np.sin(4*np.pi*f*x))*np.exp(-x*2.6)*np.minimum(1,x*200)*.032)
+elif E.get('mood')=='mad':   # bouncy cartoon chase, stops when the phone starts charging
+    stop=next(l['start'] for l in tl if l['scene']=='alive')-.4
+    for i in range(int(stop/.17)):
+        f=[98,196,147,196,98,196,147,208][i%8]*(1 if i//16%2==0 else 1.122); x=np.arange(int(.16*SR))/SR
+        put(i*.17,np.sign(np.sin(2*np.pi*f*x))*np.exp(-x*22)*.022+np.sin(2*np.pi*f*x)*np.exp(-x*14)*.05)
 else: out[:N]+=dr*rise*.032*(.8+.2*np.sin(2*np.pi*.13*tt))*np.minimum(1,(T-tt)/.6)
 def ding(f=880):
     x=np.arange(int(.6*SR))/SR; return (np.sin(2*np.pi*f*x)+.5*np.sin(2*np.pi*f*1.5*x))*np.exp(-x*8)*.07
