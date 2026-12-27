@@ -1,12 +1,19 @@
-import json,sys,numpy as np,soundfile as sf
+import json,os,sys,numpy as np,soundfile as sf
 from kokoro_onnx import Kokoro
 M=sys.argv[1]; ep=sys.argv[2]; SR=24000
 k=Kokoro(M+'/kokoro-v1.0.onnx',M+'/voices-v1.0.bin')
 V={'n':('af_heart',1.12),'q':('af_heart',1.0),'e':('am_michael',1.02),'m':('am_onyx',0.95),'p':('bm_george',1.2),'x':('am_puck',1.1),'s':('am_santa',1.2)}
 E=json.load(open(ep+'.json')); L=E['lines']; t=0.05; tl=[]; parts=[]
-for w,text,sc,gap,*fx in L:
-    seg=[]
-    for i,piece in enumerate(text.split('#')):   # '#' in a script line is a censor bleep
+for n,(w,text,sc,gap,*fx) in enumerate(L):
+    seg=[]; take=f'takes/{ep}/{n}'
+    if os.path.exists(take+'.wav'):   # a recorded take replaces the built-in voice
+        a,sr=sf.read(take+'.wav'); assert sr==SR
+        if os.path.exists(take+'.json'):
+            i,j=[int(s*SR) for s in json.load(open(take+'.json'))]; x=np.arange(j-i)/SR
+            a[i:j]=np.sin(2*np.pi*1000*x)*np.minimum(1,np.minimum(x,x[::-1])*200)*.13
+        on=np.where(abs(a)>0.012)[0]; seg=[a[max(0,on[0]-500):on[-1]+1500]]; text_parts=[]
+    else: text_parts=text.split('#')
+    for i,piece in enumerate(text_parts):   # '#' in a script line is a censor bleep
         if i: x=np.arange(int(.36*SR))/SR; seg.append(np.sin(2*np.pi*1000*x)*np.minimum(1,np.minimum(x,.36-x)*200)*.13)
         if not any(c.isalnum() for c in piece): continue
         b,_=k.create(piece.strip(),voice=V[w][0],speed=V[w][1],lang='en-gb' if V[w][0][0]=='b' else 'en-us')
